@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Уроки • 7 класс</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(18, 18, 22, 0.72);
+      --surface-elevated: rgba(28, 28, 34, 0.85);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.28);
+      --text: #f5f5f7;
+      --text-muted: rgba(245, 245, 247, 0.52);
+      --text-dim: rgba(245, 245, 247, 0.3);
+      --accent: #ffffff;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    #space-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header & Week Switcher */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .day-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .day-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      color: var(--text);
+    }
+
+    .msk-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .week-switcher {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .week-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .week-btn:active {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(0.92);
+    }
+
+    .week-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      padding: 0 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    /* Animated Timer Card */
+    .timer-wrapper {
+      position: relative;
+      border-radius: 22px;
+      padding: 1px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .timer-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.45) 60deg,
+        transparent 140deg,
+        rgba(255, 255, 255, 0.2) 240deg,
+        transparent 360deg
+      );
+      animation: spinBorder 8s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes spinBorder {
+      to { transform: rotate(360deg); }
+    }
+
+    .timer-card {
+      position: relative;
+      z-index: 1;
+      background: rgba(12, 12, 15, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 21px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timer-status {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .timer-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .timer-countdown {
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.45), #ffffff);
+      border-radius: 99px;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+      animation: shimmer 2.2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Homework Progress Bar */
+    .hw-stats {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hw-stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .hw-stats-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hw-stats-numbers {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hw-stats-numbers strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Day Tabs */
+    .day-tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 4px;
+    }
+
+    .day-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 5);
+      background: #ffffff;
+      border-radius: 12px;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 0;
+    }
+
+    .day-tab {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 0;
+      cursor: pointer;
+      transition: color 0.25s ease;
+    }
+
+    .day-tab.active {
+      color: #000000;
+    }
+
+    /* Lesson Cards */
+    .lessons-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      perspective: 900px;
+    }
+
+    .lesson-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(16px) rotateX(-6deg) scale(0.98);
+      animation: cardEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: border-color 0.25s, background 0.25s;
+    }
+
+    .lesson-card.current-lesson {
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes cardEnter {
+      to {
+        opacity: 1;
+        transform: translateY(0) rotateX(0deg) scale(1);
+      }
+    }
+
+    .lesson-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lesson-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .lesson-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .lesson-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .lesson-name {
+      position: relative;
+      display: inline-block;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      transition: color 0.3s ease;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .lesson-name::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 52%;
+      height: 1.8px;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.85);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lesson-card.all-done .lesson-name {
+      color: var(--text-muted);
+    }
+
+    .lesson-card.all-done .lesson-name::after {
+      width: 100%;
+    }
+
+    .lesson-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .add-task-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .add-task-btn:active {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(0.9);
+    }
+
+    /* Checklist Tasks */
+    .tasks-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 8px 10px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .task-row:focus-within {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      color: #000000;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .task-row.done .task-check {
+      background: #ffffff;
+      border-color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .task-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .task-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      transition: color 0.25s;
+    }
+
+    .task-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .task-row.done .task-input {
+      color: var(--text-muted);
+      text-decoration: line-through;
+      text-decoration-color: rgba(255, 255, 255, 0.7);
+      text-decoration-thickness: 1.5px;
+    }
+
+    .task-del {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 16px;
+      padding: 0 4px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .task-del:active {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="space-canvas"></canvas>
+
+  <div class="app">
+    <div class="top-bar">
+      <div class="day-title-wrap">
+        <div class="day-title" id="day-heading">Понедельник</div>
+        <div class="msk-badge">
+          <span class="pulse-dot"></span>
+          <span id="msk-clock">--:--:-- МСК</span>
+        </div>
+      </div>
+
+      <div class="week-switcher">
+        <button class="week-btn" id="prev-week" aria-label="Прошлая неделя">‹</button>
+        <span class="week-label" id="week-range" title="Нажмите, чтобы вернуться на текущую неделю">Эта неделя</span>
+        <button class="week-btn" id="next-week" aria-label="Следующая неделя">›</button>
+      </div>
+    </div>
+
+    <div class="timer-wrapper">
+      <div class="timer-card">
+        <div class="timer-top">
+          <div>
+            <div class="timer-status" id="timer-title">Расписание звонков</div>
+            <div class="timer-sub" id="timer-subtitle">Начало занятий в 09:00 МСК</div>
+          </div>
+          <div class="timer-countdown" id="timer-clock">00:00</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="timer-progress"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hw-stats">
+      <div class="hw-stats-row">
+        <span class="hw-stats-title">Пройденное ДЗ</span>
+        <span class="hw-stats-numbers" id="hw-stats-text">День: <strong>0%</strong> • Неделя: <strong>0%</strong></span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="hw-progress"></div>
+      </div>
+    </div>
+
+    <div class="day-tabs" id="day-tabs">
+      <div class="day-pill" id="day-pill"></div>
+      <button class="day-tab active" data-day="0">Пн</button>
+      <button class="day-tab" data-day="1">Вт</button>
+      <button class="day-tab" data-day="2">Ср</button>
+      <button class="day-tab" data-day="3">Чт</button>
+      <button class="day-tab" data-day="4">Пт</button>
+    </div>
+
+    <div class="lessons-list" id="lessons-list"></div>
+  </div>
+
+  <script>
+    // 1. Monochrome Space Background Animation
+    (function initSpace() {
+      const canvas = document.getElementById("space-canvas");
+      const ctx = canvas.getContext("2d");
+      let w, h;
+      const stars = [];
+      const meteors = [];
+      const STAR_COUNT = 140;
+
+      function resize() {
+        w = canvas.width = window.innerWidth * window.devicePixelRatio;
+        h = canvas.height = window.innerHeight * window.devicePixelRatio;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      for (let i = 0; i < STAR_COUNT; i++) {
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          z: Math.random() * 1.6 + 0.3,
+          r: (Math.random() * 1.4 + 0.4) * window.devicePixelRatio,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnMeteor() {
+        if (meteors.length < 2 && Math.random() < 0.008) {
+          meteors.push({
+            x: Math.random() * w * 0.9,
+            y: Math.random() * h * 0.35,
+            vx: (6 + Math.random() * 5) * window.devicePixelRatio,
+            vy: (3.5 + Math.random() * 3) * window.devicePixelRatio,
+            life: 0,
+            maxLife: 45 + Math.random() * 25
+          });
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle monochrome nebula glow
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.15, 0, w * 0.5, h * 0.4, Math.max(w, h) * 0.7);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.045)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        for (const s of stars) {
+          s.y -= 0.18 * s.z * window.devicePixelRatio;
+          s.x -= 0.06 * s.z * window.devicePixelRatio;
+          s.phase += 0.025;
+
+          if (s.y < 0) { s.y = h; s.x = Math.random() * w; }
+          if (s.x < 0) { s.x = w; }
+
+          const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.phase));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+
+        spawnMeteor();
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.x += m.vx;
+          m.y += m.vy;
+          m.life++;
+          const progress = m.life / m.maxLife;
+          const opacity = Math.sin(progress * Math.PI) * 0.65;
+
+          const tailX = m.x - m.vx * 6;
+          const tailY = m.y - m.vy * 6;
+          const mGrad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+          mGrad.addColorStop(0, `rgba(255, 255, 255, ${opacity})`);
+          mGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+          ctx.strokeStyle = mGrad;
+          ctx.lineWidth = 1.5 * window.devicePixelRatio;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+
+          if (m.life >= m.maxLife) meteors.splice(i, 1);
+        }
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    // 2. Schedule & Bell Calculations (9:00 MSK, 40m lessons, 20m breaks after 1st & 5th, 10m others)
+    const DAYS_FULL = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+    const SCHEDULE = [
+      ["География", "Алгебра", "Английский язык", "Информатика", "Русский язык", "Русский язык", "Биология", "Доп.Англ"],
+      ["Геометрия", "Геометрия", "История", "Физика", "Английский язык", "Английский язык", "Немецкий язык", "Немецкий язык"],
+      ["Вероятн. и статистика", "Английский язык", "Алгебра", "Физика", "Русский язык", "Литература"],
+      ["Литература", "Алгебра", "Физкультура", "Биология", "Немецкий язык", "Немецкий язык", "География"],
+      ["Русский язык", "История", "Русский язык", "История", "Литература", "Английский язык", "Английский язык"]
+    ];
+
+    function buildBellSlots(count) {
+      const slots = [];
+      let curMin = 9 * 60; // 09:00
+      for (let i = 0; i < count; i++) {
+        const start = curMin;
+        const end = start + 40;
+        slots.push({ index: i + 1, start, end });
+        const breakLen = (i === 0 || i === 4) ? 20 : 10;
+        curMin = end + breakLen;
+      }
+      return slots;
+    }
+
+    function fmtMin(m) {
+      const hh = String(Math.floor(m / 60)).padStart(2, "0");
+      const mm = String(m % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    // 3. Date & Week Management (MSK UTC+3)
+    function getMskDate() {
+      const now = new Date();
+      const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+      return new Date(utc + 3 * 3600000);
+    }
+
+    function getMondayOfWeek(d, offsetWeeks = 0) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = (day === 0 ? -6 : 1 - day) + offsetWeeks * 7;
+      date.setDate(date.getDate() + diff);
+      date.setHours(0, 0, 0, 0);
+      return date;
+    }
+
+    function getWeekKey(offsetWeeks) {
+      const mon = getMondayOfWeek(getMskDate(), offsetWeeks);
+      return `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, "0")}-${String(mon.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatWeekLabel(offsetWeeks) {
+      if (offsetWeeks === 0) return "Эта неделя";
+      const mon = getMondayOfWeek(getMskDate(), offsetWeeks);
+      const fri = new Date(mon);
+      fri.setDate(mon.getDate() + 4);
+      const f = (dt) => `${String(dt.getDate()).padStart(2, "0")}.${String(dt.getMonth() + 1).padStart(2, "0")}`;
+      return `${f(mon)} – ${f(fri)}`;
+    }
+
+    const STORAGE_KEY = "uroki_space_hw_v3";
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (e) {
+      store = {};
+    }
+
+    function saveStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    }
+
+    const mskInit = getMskDate();
+    const jsDay = mskInit.getDay();
+    let selectedDay = (jsDay >= 1 && jsDay <= 5) ? jsDay - 1 : 0;
+    let weekOffset = 0;
+
+    function getTasks(wKey, dIdx, lIdx) {
+      if (!store[wKey]) store[wKey] = {};
+      if (!store[wKey][dIdx]) store[wKey][dIdx] = {};
+      if (!Array.isArray(store[wKey][dIdx][lIdx])) {
+        store[wKey][dIdx][lIdx] = [{ id: Date.now() + Math.random(), text: "", done: false }];
+      }
+      return store[wKey][dIdx][lIdx];
+    }
+
+    // 4. Stats Calculation
+    function updateStats() {
+      const wKey = getWeekKey(weekOffset);
+      let dayTotal = 0, dayDone = 0;
+      let weekTotal = 0, weekDone = 0;
+
+      for (let d = 0; d < 5; d++) {
+        const lessons = SCHEDULE[d];
+        for (let l = 0; l < lessons.length; l++) {
+          const tasks = (store[wKey] && store[wKey][d] && store[wKey][d][l]) || [];
+          const validTasks = tasks.filter(t => t.text.trim().length > 0);
+          weekTotal += validTasks.length;
+          weekDone += validTasks.filter(t => t.done).length;
+          if (d === selectedDay) {
+            dayTotal += validTasks.length;
+            dayDone += validTasks.filter(t => t.done).length;
+          }
+        }
+      }
+
+      const dayPct = dayTotal === 0 ? 0 : Math.round((dayDone / dayTotal) * 100);
+      const weekPct = weekTotal === 0 ? 0 : Math.round((weekDone / weekTotal) * 100);
+
+      document.getElementById("hw-stats-text").innerHTML =
+        `День: <strong>${dayPct}%</strong> • Неделя: <strong>${weekPct}%</strong>`;
+      document.getElementById("hw-progress").style.width = `${dayPct}%`;
+    }
+
+    // 5. Render Lessons
+    function renderLessons() {
+      const listEl = document.getElementById("lessons-list");
+      listEl.innerHTML = "";
+
+      document.getElementById("day-heading").textContent = DAYS_FULL[selectedDay];
+      document.getElementById("week-range").textContent = formatWeekLabel(weekOffset);
+      document.getElementById("day-pill").style.transform = `translateX(${selectedDay * 100}%)`;
+
+      document.querySelectorAll(".day-tab").forEach((btn, idx) => {
+        btn.classList.toggle("active", idx === selectedDay);
+      });
+
+      const wKey = getWeekKey(weekOffset);
+      const lessons = SCHEDULE[selectedDay];
+      const bells = buildBellSlots(lessons.length);
+
+      const msk = getMskDate();
+      const nowDay = msk.getDay() - 1;
+      const nowMin = msk.getHours() * 60 + msk.getMinutes();
+
+      lessons.forEach((subject, lIdx) => {
+        const bell = bells[lIdx];
+        const tasks = getTasks(wKey, selectedDay, lIdx);
+        const nonEmpty = tasks.filter(t => t.text.trim().length > 0);
+        const allDone = nonEmpty.length > 0 && nonEmpty.every(t => t.done);
+
+        const isCurrent = weekOffset === 0 && nowDay === selectedDay && nowMin >= bell.start && nowMin < bell.end;
+
+        const card = document.createElement("div");
+        card.className = `lesson-card${allDone ? " all-done" : ""}${isCurrent ? " current-lesson" : ""}`;
+        card.style.animationDelay = `${lIdx * 45}ms`;
+
+        const header = document.createElement("div");
+        header.className = "lesson-header";
+        header.innerHTML = `
+          <div class="lesson-left">
+            <div class="lesson-num">${lIdx + 1}</div>
+            <div class="lesson-info">
+              <div class="lesson-name">${subject}</div>
+              <div class="lesson-time">${fmtMin(bell.start)} – ${fmtMin(bell.end)}</div>
+            </div>
+          </div>
+        `;
+
+        const addBtn = document.createElement("button");
+        addBtn.className = "add-task-btn";
+        addBtn.textContent = "+";
+        addBtn.title = "Добавить пункт ДЗ";
+        addBtn.onclick = () => {
+          tasks.push({ id: Date.now() + Math.random(), text: "", done: false });
+          saveStore();
+          renderLessons();
+          const inputs = card.querySelectorAll(".task-input");
+          if (inputs.length) inputs[inputs.length - 1].focus();
+        };
+        header.appendChild(addBtn);
+        card.appendChild(header);
+
+        const tasksBox = document.createElement("div");
+        tasksBox.className = "tasks-container";
+
+        tasks.forEach((task, tIdx) => {
+          const row = document.createElement("div");
+          row.className = `task-row${task.done && task.text.trim() ? " done" : ""}`;
+
+          const checkBtn = document.createElement("button");
+          checkBtn.className = "task-check";
+          checkBtn.innerHTML = task.done && task.text.trim() ? "✓" : "";
+          checkBtn.onclick = () => {
+            if (!task.text.trim()) return;
+            task.done = !task.done;
+            saveStore();
+            renderLessons();
+          };
+
+          const inputWrap = document.createElement("div");
+          inputWrap.className = "task-input-wrap";
+
+          const input = document.createElement("input");
+          input.className = "task-input";
+          input.type = "text";
+          input.placeholder = "Записать ДЗ...";
+          input.value = task.text;
+          input.oninput = (e) => {
+            task.text = e.target.value;
+            if (!task.text.trim()) task.done = false;
+            saveStore();
+            updateStats();
+            const curNonEmpty = tasks.filter(t => t.text.trim().length > 0);
+            const curAllDone = curNonEmpty.length > 0 && curNonEmpty.every(t => t.done);
+            card.classList.toggle("all-done", curAllDone);
+            row.classList.toggle("done", task.done && Boolean(task.text.trim()));
+            checkBtn.innerHTML = task.done && task.text.trim() ? "✓" : "";
+          };
+          input.onkeydown = (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              tasks.push({ id: Date.now() + Math.random(), text: "", done: false });
+              saveStore();
+              renderLessons();
+              setTimeout(() => {
+                const updatedCards = document.querySelectorAll(".lesson-card");
+                if (updatedCards[lIdx]) {
+                  const ins = updatedCards[lIdx].querySelectorAll(".task-input");
+                  if (ins.length) ins[ins.length - 1].focus();
+                }
+              }, 10);
+            }
+          };
+
+          inputWrap.appendChild(input);
+          row.appendChild(checkBtn);
+          row.appendChild(inputWrap);
+
+          if (tasks.length > 1) {
+            const delBtn = document.createElement("button");
+            delBtn.className = "task-del";
+            delBtn.textContent = "×";
+            delBtn.onclick = () => {
+              tasks.splice(tIdx, 1);
+              saveStore();
+              renderLessons();
+            };
+            row.appendChild(delBtn);
+          }
+
+          tasksBox.appendChild(row);
+        });
+
+        card.appendChild(tasksBox);
+        listEl.appendChild(card);
+      });
+
+      updateStats();
+    }
+
+    // 6. Live MSK Clock & Bell Timer
+    function updateClockAndTimer() {
+      const msk = getMskDate();
+      const hh = String(msk.getHours()).padStart(2, "0");
+      const mm = String(msk.getMinutes()).padStart(2, "0");
+      const ss = String(msk.getSeconds()).padStart(2, "0");
+      document.getElementById("msk-clock").textContent = `${hh}:${mm}:${ss} МСК`;
+
+      const dayIdx = msk.getDay() - 1;
+      const titleEl = document.getElementById("timer-title");
+      const subEl = document.getElementById("timer-subtitle");
+      const clockEl = document.getElementById("timer-clock");
+      const progEl = document.getElementById("timer-progress");
+
+      if (dayIdx < 0 || dayIdx > 4) {
+        titleEl.textContent = "Выходной день";
+        subEl.textContent = "Уроки начнутся в понедельник в 09:00";
+        clockEl.textContent = "—:—";
+        progEl.style.width = "0%";
+        return;
+      }
+
+      const lessons = SCHEDULE[dayIdx];
+      const bells = buildBellSlots(lessons.length);
+      const totalSec = msk.getHours() * 3600 + msk.getMinutes() * 60 + msk.getSeconds();
+      const firstStartSec = bells[0].start * 60;
+      const lastEndSec = bells[bells.length - 1].end * 60;
+
+      if (totalSec < firstStartSec) {
+        const diff = firstStartSec - totalSec;
+        const m = Math.floor(diff / 60);
+        const s = diff % 60;
+        titleEl.textContent = `Скоро 1-й урок: ${lessons[0]}`;
+        subEl.textContent = "Начало в 09:00 по МСК";
+        clockEl.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        progEl.style.width = "0%";
+        return;
+      }
+
+      if (totalSec >= lastEndSec) {
+        titleEl.textContent = "Уроки на сегодня окончены";
+        subEl.textContent = "Можно отдыхать и отмечать ДЗ";
+        clockEl.textContent = "00:00";
+        progEl.style.width = "100%";
+        return;
+      }
+
+      for (let i = 0; i < bells.length; i++) {
+        const bStartSec = bells[i].start * 60;
+        const bEndSec = bells[i].end * 60;
+
+        if (totalSec >= bStartSec && totalSec < bEndSec) {
+          const left = bEndSec - totalSec;
+          const dur = bEndSec - bStartSec;
+          const pct = ((dur - left) / dur) * 100;
+          titleEl.textContent = `Идёт ${i + 1}-й урок • ${lessons[i]}`;
+          subEl.textContent = `Звонок в ${fmtMin(bells[i].end)}`;
+          clockEl.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+          progEl.style.width = `${pct.toFixed(1)}%`;
+          return;
+        }
+
+        if (i < bells.length - 1) {
+          const nextStartSec = bells[i + 1].start * 60;
+          if (totalSec >= bEndSec && totalSec < nextStartSec) {
+            const left = nextStartSec - totalSec;
+            const dur = nextStartSec - bEndSec;
+            const pct = ((dur - left) / dur) * 100;
+            const breakMin = Math.round(dur / 60);
+            titleEl.textContent = `Перемена (${breakMin} мин)`;
+            subEl.textContent = `Далее: ${lessons[i + 1]} в ${fmtMin(bells[i + 1].start)}`;
+            clockEl.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+            progEl.style.width = `${pct.toFixed(1)}%`;
+            return;
+          }
+        }
+      }
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".day-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedDay = Number(btn.dataset.day);
+        renderLessons();
+      });
+    });
+
+    document.getElementById("prev-week").addEventListener("click", () => {
+      weekOffset--;
+      renderLessons();
+    });
+
+    document.getElementById("next-week").addEventListener("click", () => {
+      weekOffset++;
+      renderLessons();
+    });
+
+    document.getElementById("week-range").addEventListener("click", () => {
+      weekOffset = 0;
+      const msk = getMskDate();
+      const d = msk.getDay();
+      if (d >= 1 && d <= 5) selectedDay = d - 1;
+      renderLessons();
+    });
+
+    renderLessons();
+    updateClockAndTimer();
+    setInterval(updateClockAndTimer, 1000);
+  </script>
+</body>
+</html>
